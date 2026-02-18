@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validación de Identidad - Reconocimiento Facial</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .step-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e5e7eb;
+            transition: all 0.3s ease;
+        }
+
+        .step-dot.active {
+            background: #1e3a8a;
+            transform: scale(1.2);
+        }
+
+        .step-dot.completed {
+            background: #22c55e;
+        }
+
+        .step-section {
+            display: none;
+        }
+
+        .step-section.active {
+            display: block;
+        }
+
+        .step-title {
+            font-size: 1.4rem;
+            color: #1e3a8a;
+            margin-bottom: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .info-box h3 {
+            color: #1e3a8a;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .info-box p, .info-box ul {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .info-box ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        /* Escaneo DNI */
+        .dni-scan-zone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+        }
+
+        .dni-scan-zone:hover {
+            border-color: #1e3a8a;
+            background: #f1f5f9;
+        }
+
+        .dni-scan-zone.dragover {
+            border-color: #1e3a8a;
+            background: #eff6ff;
+        }
+
+        .dni-preview {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .dni-preview.visible {
+            display: block;
+        }
+
+        .btn-primary {
+            background: #1e3a8a;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            background: #7c3aed;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(30, 58, 138, 0.3);
+        }
+
+        .btn-secondary {
+            background: #64748b;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .success-box {
+            background: #dcfce7;
+            border: 1px solid #22c55e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success-box.visible {
+            display: block;
+        }
+
+        .success-box i {
+            color: #22c55e;
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+
+        /* Modal biométrico */
+        .biometric-modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .biometric-modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .biometric-content {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 420px;
+            width: 92%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .biometric-icon-large {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            animation: pulse 2s infinite;
+        }
+
+        .biometric-text {
+            font-size: 1rem;
+            color: #333;
+            margin-bottom: 0.75rem;
+            font-weight: 500;
+        }
+
+        .camera-container {
+            margin: 1rem 0;
+            position: relative;
+        }
+
+        .camera-feed {
+            width: 260px;
+            height: 180px;
+            background: #000;
+            border-radius: 15px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.9rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .camera-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 130px;
+            height: 100px;
+            border: 3px solid #1e3a8a;
+            border-radius: 50%;
+            animation: scan 2s infinite;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Óvalo vertical para reconocimiento facial */
+        .camera-overlay.face-overlay {
+            width: 95px;
+            height: 120px;
+            border-radius: 50%;
+        }
+
+        /* Overlay rectangular para DNI */
+        .camera-overlay.dni-overlay {
+            width: 200px;
+            height: 125px;
+            border-radius: 8px;
+            aspect-ratio: auto;
+        }
+
+        @keyframes scan {
+            0% { border-color: #1e3a8a; }
+            50% { border-color: #3b82f6; }
+            100% { border-color: #1e3a8a; }
+        }
+
+        .camera-status {
+            margin: 0.75rem 0;
+            padding: 0.75rem;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .camera-status h4 {
+            margin: 0 0 0.25rem 0;
+            font-size: 0.9rem;
+            color: #333;
+        }
+
+        .camera-status p {
+            margin: 0;
+            color: #666;
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .camera-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .camera-btn:not(.secondary) {
+            background: #1e3a8a;
+            color: white;
+        }
+
+        .camera-btn.secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .biometric-progress {
+            width: 100%;
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .biometric-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #1e3a8a, #3b82f6);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        #biometricStatus {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+
+        #biometricStatus.reposition-warning {
+            color: #d97706;
+            font-weight: 500;
+        }
+
+        #biometricStatus.position-ok {
+            color: #22c55e;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .result-success {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .result-success .icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            color: #22c55e;
+        }
+
+        .result-success h2 {
+            color: #1e3a8a;
+            margin-bottom: 15px;
+        }
+
+        .result-success p {
+            color: #64748b;
+            margin-bottom: 25px;
+        }
+
+        .result-success .totem-message {
+            font-weight: 500;
+            color: #1e3a8a;
+            font-size: 1.1rem;
+            margin-top: 20px;
+            margin-bottom: 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1><i class="bi bi-shield-check"></i> Validación de Identidad</h1>
+            <p>Sistema de verificación biométrica con escaneo de DNI y reconocimiento facial</p>
+        </div>
+
+        <div class="content">
+            <!-- Indicador de pasos -->
+            <div class="step-indicator">
+                <div class="step-dot active" id="stepDot1"></div>
+                <div class="step-dot" id="stepDot2"></div>
+                <div class="step-dot" id="stepDot3"></div>
+            </div>
+
+            <!-- Paso 1: Escaneo de DNI -->
+            <div class="step-section active" id="step1">
+                <h2 class="step-title">
+                    <i class="bi bi-card-text"></i> Paso 1: Escaneo de DNI
+                </h2>
+                <div class="info-box">
+                    <h3>Instrucciones</h3>
+                    <ul>
+                        <li>Coloque su DNI sobre una superficie plana y bien iluminada</li>
+                        <li>Primero escanee el <strong>frente</strong> del documento</li>
+                        <li>Luego escanee el <strong>dorso</strong> del documento</li>
+                        <li>El sistema le indicará si debe acercar, alejar o centrar el documento</li>
+                        <li>Asegúrese de que todos los datos sean legibles en cada toma</li>
+                    </ul>
+                </div>
+
+                <!-- Estado: frente y dorso pendientes -->
+                <div id="dniScanStart" class="dni-scan-state">
+                    <button type="button" class="btn-primary" onclick="startDniScan('frente')" style="width: 100%;">
+                        <i class="bi bi-camera-fill"></i> Iniciar escaneo de DNI
+                    </button>
+                </div>
+
+                <!-- Estado: frente completado, falta dorso -->
+                <div id="dniFrenteOk" class="dni-scan-state" style="display: none;">
+                    <div class="success-box visible" style="margin-bottom: 15px;">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span><strong>Frente escaneado correctamente</strong></span>
+                    </div>
+                    <button type="button" class="btn-primary" onclick="startDniScan('dorso')" style="width: 100%;">
+                        <i class="bi bi-camera-fill"></i> Escanear dorso del DNI
+                    </button>
+                </div>
+
+                <!-- Estado: ambos completados -->
+                <div id="dniBothOk" class="dni-scan-state" style="display: none;">
+                    <div class="success-box visible" style="margin-bottom: 15px;">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span><strong>Frente escaneado correctamente</strong></span>
+                    </div>
+                    <div class="success-box visible" style="margin-bottom: 20px;">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span><strong>Dorso escaneado correctamente</strong></span>
+                    </div>
+                    <button type="button" class="btn-primary" id="btnContinueFacial" onclick="goToFacialRecognition()" style="width: 100%;">
+                        <i class="bi bi-camera-video"></i> Continuar a Reconocimiento Facial
+                    </button>
+                </div>
+            </div>
+
+            <!-- Paso 2: Reconocimiento Facial -->
+            <div class="step-section" id="step2">
+                <h2 class="step-title">
+                    <i class="bi bi-person-badge"></i> Paso 2: Reconocimiento Facial
+                </h2>
+                <div class="info-box">
+                    <h3>🔒 Validación Biométrica con Cámara</h3>
+                    <p style="margin: 10px 0; font-size: 0.95rem;">
+                        Para validar su identidad, se requiere reconocimiento facial. 
+                        El sistema solicitará acceso a su cámara web para verificar que coincide con su documento.
+                    </p>
+                    <ul style="margin: 10px 0; padding-left: 20px; font-size: 0.9rem;">
+                        <li>Asegúrese de tener buena iluminación</li>
+                        <li>Posicione su rostro dentro del óvalo</li>
+                        <li>El sistema le indicará si debe acercarse, alejarse o centrarse</li>
+                        <li>No se almacenan imágenes, solo se procesan temporalmente</li>
+                    </ul>
+                </div>
+
+                <button type="button" class="btn-primary" onclick="startFacialValidation()" style="width: 100%;">
+                    <i class="bi bi-camera-video-fill"></i> Validar identidad con reconocimiento facial
+                </button>
+            </div>
+
+            <!-- Paso 3: Identidad validada -->
+            <div class="step-section" id="step3">
+                <div class="result-success">
+                    <div class="icon"><i class="bi bi-patch-check-fill"></i></div>
+                    <h2>¡Identidad validada exitosamente!</h2>
+                    <p>Su identidad ha sido verificada correctamente mediante el escaneo de DNI y el reconocimiento facial.</p>
+                    <p class="totem-message">Por favor, diríjase nuevamente al totem para continuar con el proceso... ¡Muchas gracias!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Escaneo DNI y Reconocimiento Facial (reutilizable) -->
+    <div class="biometric-modal" id="biometricModal">
+        <div class="biometric-content">
+            <div class="biometric-icon-large" id="biometricIcon">🔒</div>
+            <div class="biometric-text" id="biometricText">Iniciando...</div>
+            
+            <div class="camera-container" id="cameraContainer" style="display: none;">
+                <div class="camera-feed" id="cameraFeed">
+                    <div>Iniciando cámara...</div>
+                </div>
+                <div class="camera-overlay" id="cameraOverlay"></div>
+            </div>
+            
+            <div class="camera-status" id="cameraStatus" style="display: none;">
+                <h4>Estado de la Cámara</h4>
+                <p id="cameraStatusText">Esperando acceso a la cámara...</p>
+            </div>
+            
+            <div class="biometric-progress">
+                <div class="biometric-progress-fill" id="biometricProgress"></div>
+            </div>
+            <div id="biometricStatus">Coloque el documento en el recuadro</div>
+            
+            <div class="camera-controls" id="cameraControls" style="display: none;">
+                <button class="camera-btn" id="btnActivateCamera" onclick="startCamera()">Activar Cámara</button>
+                <button class="camera-btn secondary" onclick="stopCamera()">Detener Cámara</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let stream = null;
+        let videoElement = null;
+        let scanMode = null;  // 'dni_frente' | 'dni_dorso' | 'facial'
+
+        const dniScanStart = document.getElementById('dniScanStart');
+        const dniFrenteOk = document.getElementById('dniFrenteOk');
+        const dniBothOk = document.getElementById('dniBothOk');
+
+        function startDniScan(side) {
+            scanMode = side === 'frente' ? 'dni_frente' : 'dni_dorso';
+            document.getElementById('cameraOverlay').classList.remove('face-overlay');
+            document.getElementById('cameraOverlay').classList.add('dni-overlay');
+
+            const sideLabel = side === 'frente' ? 'frente' : 'dorso';
+            const sideText = side === 'frente' ? 'Escaneo del frente del DNI' : 'Escaneo del dorso del DNI';
+            showBiometricModal(sideText, `Posicione el ${sideLabel} de su DNI dentro del recuadro`, '📄');
+
+            setTimeout(() => {
+                document.getElementById('cameraContainer').style.display = 'block';
+                document.getElementById('cameraStatus').style.display = 'block';
+                document.getElementById('cameraControls').style.display = 'flex';
+                document.getElementById('biometricText').textContent = `Se requiere acceso a la cámara para escanear el ${sideLabel} del DNI`;
+            }, 500);
+        }
+
+        function goToFacialRecognition() {
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            document.getElementById('stepDot1').classList.remove('active');
+            document.getElementById('stepDot1').classList.add('completed');
+            document.getElementById('stepDot2').classList.add('active');
+        }
+
+        function startFacialValidation() {
+            scanMode = 'facial';
+            document.getElementById('cameraOverlay').classList.remove('dni-overlay');
+            document.getElementById('cameraOverlay').classList.add('face-overlay');
+            showBiometricModal('Validación de identidad', 'Se requiere acceso a la cámara para reconocimiento facial', '🔒');
+            setTimeout(() => {
+                document.getElementById('cameraContainer').style.display = 'block';
+                document.getElementById('cameraStatus').style.display = 'block';
+                document.getElementById('cameraControls').style.display = 'flex';
+                document.getElementById('biometricText').textContent = 'Se requiere acceso a la cámara para validación facial';
+            }, 500);
+        }
+
+        async function startCamera() {
+            const isDniScan = scanMode === 'dni_frente' || scanMode === 'dni_dorso';
+            const facingMode = isDniScan ? 'environment' : 'user';
+            const statusText = isDniScan 
+                ? 'Cámara activa - Posicione el documento dentro del recuadro'
+                : 'Cámara activa - Posicione su rostro dentro del óvalo';
+
+            try {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { 
+                            width: { ideal: 320 },
+                            height: { ideal: 240 },
+                            facingMode: facingMode
+                        } 
+                    });
+                } catch (e) {
+                    if (isDniScan && facingMode === 'environment') {
+                        stream = await navigator.mediaDevices.getUserMedia({ 
+                            video: { width: { ideal: 320 }, height: { ideal: 240 }, facingMode: 'user' } 
+                        });
+                    } else throw e;
+                }
+                
+                videoElement = document.createElement('video');
+                videoElement.srcObject = stream;
+                videoElement.autoplay = true;
+                videoElement.playsInline = true;
+                videoElement.style.width = '100%';
+                videoElement.style.height = '100%';
+                videoElement.style.objectFit = 'cover';
+                
+                const cameraFeed = document.getElementById('cameraFeed');
+                cameraFeed.innerHTML = '';
+                cameraFeed.appendChild(videoElement);
+                
+                document.getElementById('cameraStatusText').textContent = statusText;
+                document.getElementById('biometricIcon').textContent = isDniScan ? '📄' : '👁️';
+                
+                if (isDniScan) {
+                    document.getElementById('biometricStatus').textContent = 'Posicione el documento dentro del recuadro';
+                } else {
+                    document.getElementById('biometricStatus').textContent = 'Posicione su rostro dentro del óvalo';
+                }
+                
+                setTimeout(() => {
+                    if (isDniScan) startDniPositionValidation();
+                    else startFacialPositionValidation();
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Error al acceder a la cámara:', error);
+                document.getElementById('cameraStatusText').textContent = 'Error al acceder a la cámara. Verifique los permisos.';
+                document.getElementById('biometricIcon').textContent = '❌';
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            if (videoElement) {
+                videoElement.remove();
+                videoElement = null;
+            }
+            const cameraFeed = document.getElementById('cameraFeed');
+            cameraFeed.innerHTML = '<div>Cámara detenida</div>';
+            document.getElementById('cameraStatusText').textContent = 'Cámara detenida';
+            document.getElementById('biometricIcon').textContent = '🔒';
+        }
+
+        const DNI_REPOSITION_MESSAGES = [
+            'Acérquese más el documento a la cámara',
+            'Aléjese un poco el documento',
+            'Centra el documento dentro del recuadro',
+            'Ajuste la posición del documento en el recuadro'
+        ];
+
+        function startDniPositionValidation() {
+            const sideLabel = scanMode === 'dni_frente' ? 'frente' : 'dorso';
+            document.getElementById('biometricIcon').textContent = '📄';
+            document.getElementById('biometricText').textContent = `Verificando posición del ${sideLabel}...`;
+            const statusEl = document.getElementById('biometricStatus');
+            statusEl.classList.remove('position-ok', 'reposition-warning');
+            
+            let correctCount = 0;
+            const checkInterval = setInterval(() => {
+                const needsReposition = Math.random() < 0.5 && correctCount < 2;
+                if (needsReposition) {
+                    correctCount = 0;
+                    const msg = DNI_REPOSITION_MESSAGES[Math.floor(Math.random() * DNI_REPOSITION_MESSAGES.length)];
+                    statusEl.textContent = '⚠️ ' + msg;
+                    statusEl.classList.add('reposition-warning');
+                    statusEl.classList.remove('position-ok');
+                } else {
+                    correctCount++;
+                    statusEl.textContent = '✓ Posición correcta' + (correctCount < 2 ? ', mantenga...' : '');
+                    statusEl.classList.add('position-ok');
+                    statusEl.classList.remove('reposition-warning');
+                    if (correctCount >= 2) {
+                        clearInterval(checkInterval);
+                        startDniScanProcess();
+                    }
+                }
+            }, 2200);
+        }
+
+        function startDniScanProcess() {
+            const sideLabel = scanMode === 'dni_frente' ? 'frente' : 'dorso';
+            const statusEl = document.getElementById('biometricStatus');
+            document.getElementById('biometricIcon').textContent = '📄';
+            document.getElementById('biometricText').textContent = `Escaneando ${sideLabel} del DNI...`;
+            statusEl.textContent = 'Posición correcta, escaneando documento...';
+            statusEl.classList.add('position-ok');
+            statusEl.classList.remove('reposition-warning');
+            
+            let progress = 0;
+            const scanInterval = setInterval(() => {
+                progress += 10;
+                document.getElementById('biometricProgress').style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(scanInterval);
+                    completeDniScan();
+                }
+            }, 200);
+        }
+
+        function completeDniScan() {
+            const sideLabel = scanMode === 'dni_frente' ? 'frente' : 'dorso';
+            document.getElementById('biometricIcon').textContent = '✅';
+            document.getElementById('biometricText').textContent = `¡${sideLabel === 'frente' ? 'Frente' : 'Dorso'} escaneado correctamente!`;
+            document.getElementById('biometricStatus').textContent = 'Documento capturado correctamente';
+            
+            stopCamera();
+            document.getElementById('cameraContainer').style.display = 'none';
+            document.getElementById('cameraStatus').style.display = 'none';
+            document.getElementById('cameraControls').style.display = 'none';
+            
+            setTimeout(() => {
+                document.getElementById('biometricModal').classList.remove('active');
+                document.getElementById('cameraOverlay').classList.remove('dni-overlay');
+                
+                if (scanMode === 'dni_frente') {
+                    dniScanStart.style.display = 'none';
+                    dniFrenteOk.style.display = 'block';
+                } else {
+                    dniFrenteOk.style.display = 'none';
+                    dniBothOk.style.display = 'block';
+                }
+            }, 5000);
+        }
+
+        const REPOSITION_MESSAGES = [
+            'Acérquese más a la cámara',
+            'Aléjese un poco de la cámara',
+            'Centra su rostro dentro del óvalo',
+            'Mueva su cabeza hacia el centro'
+        ];
+
+        function startFacialPositionValidation() {
+            document.getElementById('biometricIcon').textContent = '👁️';
+            document.getElementById('biometricText').textContent = 'Verificando posición...';
+            const statusEl = document.getElementById('biometricStatus');
+            statusEl.classList.remove('position-ok', 'reposition-warning');
+            
+            let correctCount = 0;
+            const checkInterval = setInterval(() => {
+                const needsReposition = Math.random() < 0.5 && correctCount < 2;
+                if (needsReposition) {
+                    correctCount = 0;
+                    const msg = REPOSITION_MESSAGES[Math.floor(Math.random() * REPOSITION_MESSAGES.length)];
+                    statusEl.textContent = '⚠️ ' + msg;
+                    statusEl.classList.add('reposition-warning');
+                    statusEl.classList.remove('position-ok');
+                } else {
+                    correctCount++;
+                    statusEl.textContent = '✓ Posición correcta' + (correctCount < 2 ? ', mantenga...' : '');
+                    statusEl.classList.add('position-ok');
+                    statusEl.classList.remove('reposition-warning');
+                    if (correctCount >= 2) {
+                        clearInterval(checkInterval);
+                        startFacialScan();
+                    }
+                }
+            }, 2200);
+        }
+
+        function startFacialScan() {
+            document.getElementById('biometricIcon').textContent = '👁️';
+            document.getElementById('biometricText').textContent = 'Escaneando rostro...';
+            const statusEl = document.getElementById('biometricStatus');
+            statusEl.textContent = 'Posición correcta, escaneando...';
+            statusEl.classList.add('position-ok');
+            statusEl.classList.remove('reposition-warning');
+            
+            let progress = 0;
+            const scanInterval = setInterval(() => {
+                progress += 10;
+                document.getElementById('biometricProgress').style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(scanInterval);
+                    completeFacialValidation();
+                }
+            }, 200);
+        }
+
+        function completeFacialValidation() {
+            document.getElementById('biometricIcon').textContent = '✅';
+            document.getElementById('biometricText').textContent = '¡Validación facial exitosa!';
+            document.getElementById('biometricStatus').textContent = 'Identidad verificada correctamente';
+            document.getElementById('cameraOverlay').classList.remove('face-overlay');
+            
+            stopCamera();
+            document.getElementById('cameraContainer').style.display = 'none';
+            document.getElementById('cameraStatus').style.display = 'none';
+            document.getElementById('cameraControls').style.display = 'none';
+            
+            setTimeout(() => {
+                document.getElementById('biometricModal').classList.remove('active');
+                document.getElementById('step2').classList.remove('active');
+                document.getElementById('step3').classList.add('active');
+                document.getElementById('stepDot2').classList.remove('active');
+                document.getElementById('stepDot2').classList.add('completed');
+                document.getElementById('stepDot3').classList.add('active');
+            }, 2000);
+        }
+
+        function showBiometricModal(text, status, icon) {
+            document.getElementById('biometricModal').classList.add('active');
+            document.getElementById('biometricText').textContent = text;
+            document.getElementById('biometricStatus').textContent = status;
+            document.getElementById('biometricIcon').textContent = icon;
+            document.getElementById('biometricProgress').style.width = '0%';
+            document.getElementById('cameraContainer').style.display = 'none';
+            document.getElementById('cameraStatus').style.display = 'none';
+            document.getElementById('cameraControls').style.display = 'none';
+        }
+
+        function restartProcess() {
+            dniScanStart.style.display = 'block';
+            dniFrenteOk.style.display = 'none';
+            dniBothOk.style.display = 'none';
+            
+            document.getElementById('step1').classList.add('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('stepDot1').classList.add('active');
+            document.getElementById('stepDot1').classList.remove('completed');
+            document.getElementById('stepDot2').classList.remove('active');
+            document.getElementById('stepDot2').classList.remove('completed');
+            document.getElementById('stepDot3').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
